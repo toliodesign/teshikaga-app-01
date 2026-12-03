@@ -329,7 +329,7 @@ export default function App() {
   const clockEl = (
     <div style={styles.clockWrap} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop}>
       <div style={styles.clockRow}>
-        <button style={styles.clockArrow} onClick={() => setTimeOffset(o => o - 10)} aria-label="10分戻す">←</button>
+        <button style={styles.clockArrow} onClick={() => setTimeOffset(o => o - 10)} aria-label="10分戻す">{'<<'}</button>
         <div
           style={styles.clockTime}
           onTouchStart={handleTimeTouchStart}
@@ -338,7 +338,7 @@ export default function App() {
         >
           {fmt(displayMin)}
         </div>
-        <button style={styles.clockArrow} onClick={() => setTimeOffset(o => o + 10)} aria-label="10分進める">→</button>
+        <button style={styles.clockArrow} onClick={() => setTimeOffset(o => o + 10)} aria-label="10分進める">{'>>'}</button>
       </div>
       <div style={styles.clockResetRow}>
         <button
@@ -729,7 +729,7 @@ const styles = {
   clockRow: { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 },
   clockArrow: {
     width: 38, height: 38, borderRadius: '50%', border: '1px solid #D8D3C6',
-    background: '#FBFAF7', color: '#5E5A52', fontSize: 18, cursor: 'pointer', padding: 0,
+    background: '#FBFAF7', color: '#5E5A52', fontSize: 16, fontWeight: 800, letterSpacing: -1, cursor: 'pointer', padding: 0,
   },
   clockTime: {
     minWidth: 76, textAlign: 'center', fontSize: 22, fontWeight: 800, color: '#5E5A52',
