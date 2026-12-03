@@ -1,6 +1,7 @@
 {
  "meta": {
-  "busRevision": "令和8年4月発行"
+  "busRevision": "令和8年4月発行",
+  "appVersion": "2026-12-03"
  },
  "jr": {
   "kawayu": {

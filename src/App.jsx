@@ -558,7 +558,7 @@ export default function App() {
             style={styles.creditLogo}
             onError={(e) => { e.target.style.display = 'none'; }}
           />
-          <span style={styles.creditText}>制作：tolio design</span>
+          <span style={styles.creditText}>制作：tolio design　版 {timetable.meta.appVersion}</span>
         </div>
       </div>
     </div>
