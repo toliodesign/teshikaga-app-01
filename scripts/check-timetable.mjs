@@ -18,6 +18,7 @@ for (const k of STOPS) {
 }
 if (errors.length === 0) {
   const { tripDirection, sectionOnly, stops } = data.bus;
+  const terminalStops = data.bus.terminalStops || {};
   // JR：形式と昇順
   for (const k of STOPS) for (const dir of ['kushiro', 'abashiri']) {
     const a = data.jr[k][dir];
@@ -46,6 +47,13 @@ if (errors.length === 0) {
     for (let i = 1; i < seq.length; i++)
       if (min(stops[seq[i]][id]) <= min(stops[seq[i - 1]][id]))
         err(`${L}：${STOP_LABEL[seq[i - 1]]}→${STOP_LABEL[seq[i]]} の時刻が進んでいません`);
+  }
+  // 終点の設定：その停留所が、その方向の最後の停留所になっているか
+  for (const [k, dir] of Object.entries(terminalStops)) {
+    if (!STOPS.includes(k)) { err(`terminalStops：${k} は不明な停留所です`); continue; }
+    if (dir !== 'to_mashu' && dir !== 'to_kawayu') { err(`terminalStops：${k} の方向が不正です（${dir}）`); continue; }
+    const order = dir === 'to_mashu' ? STOPS : [...STOPS].reverse();
+    if (order[order.length - 1] !== k) err(`terminalStops：${STOP_LABEL[k]} は ${dir} の最後の停留所ではありません`);
   }
   for (const id of sectionOnly) if (!ids.has(id)) err(`sectionOnly の ${id}便 が、時刻データにありません`);
   for (const id of Object.keys(tripDirection)) if (!ids.has(id)) err(`tripDirection の ${id}便 が、時刻データにありません`);
