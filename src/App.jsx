@@ -96,6 +96,10 @@ const BUS_DIRECTION_LABEL = {
 // （BUS_STOPSのkawayu・biruwaのtimesに91・93・98が含まれていないことで、自動的に反映されている）
 // ※ tripIdはObject.entries()由来のため常に文字列。ここも文字列で統一している。
 const BUS_SECTION_ONLY_TRIPS = timetable.bus.sectionOnly;
+// 「ここが終点」の停留所と方向（timetable.json の terminalStops）。
+// 終点では、その方向の時刻は「到着時刻」で、乗れる便ではない。
+const BUS_TERMINAL_STOPS = timetable.bus.terminalStops || {};
+const isBusTerminal = (busStopKey, dir) => BUS_TERMINAL_STOPS[busStopKey] === dir;
 
 // 指定バス停の、方向ごとに分かれた「次の1本」を返す。
 // 戻り値: { to_mashu: {tripId, time} | null, to_kawayu: {tripId, time} | null }
@@ -471,30 +475,18 @@ export default function App() {
             </div>
 
             <div style={styles.directionRow}>
-              <div style={{ ...styles.directionCol, ...styles.directionColBus }} onClick={() => setPopup({ kind: 'bus', direction: 'to_kawayu' })}>
-                <div style={styles.busDirectionLabel}>← 大鵬相撲記念館方面</div>
-                {busNext.to_kawayu ? (
-                  <>
-                    <div style={styles.nextTime}>{fmt(busNext.to_kawayu.time)}</div>
-                    <div style={styles.tripIdLabel}>{busNext.to_kawayu.tripId}便</div>
-                  </>
-                ) : (
-                  <div style={styles.noMore}>本日終了</div>
-                )}
-                <div style={styles.tapHintOnBus}>タップで全便表示</div>
-              </div>
-              <div style={{ ...styles.directionCol, ...styles.directionColBus }} onClick={() => setPopup({ kind: 'bus', direction: 'to_mashu' })}>
-                <div style={styles.busDirectionLabel}>摩周方面 →</div>
-                {busNext.to_mashu ? (
-                  <>
-                    <div style={styles.nextTime}>{fmt(busNext.to_mashu.time)}</div>
-                    <div style={styles.tripIdLabel}>{busNext.to_mashu.tripId}便</div>
-                  </>
-                ) : (
-                  <div style={styles.noMore}>本日終了</div>
-                )}
-                <div style={styles.tapHintOnBus}>タップで全便表示</div>
-              </div>
+              <BusDirectionCol
+                stopKey={station.busStopKey}
+                direction="to_kawayu"
+                next={busNext.to_kawayu}
+                onOpen={() => setPopup({ kind: 'bus', direction: 'to_kawayu' })}
+              />
+              <BusDirectionCol
+                stopKey={station.busStopKey}
+                direction="to_mashu"
+                next={busNext.to_mashu}
+                onOpen={() => setPopup({ kind: 'bus', direction: 'to_mashu' })}
+              />
             </div>
 
             {(BUS_SECTION_ONLY_TRIPS.includes(busNext.to_kawayu?.tripId) ||
@@ -558,9 +550,32 @@ export default function App() {
             style={styles.creditLogo}
             onError={(e) => { e.target.style.display = 'none'; }}
           />
-          <span style={styles.creditText}>制作：tolio design　版 {timetable.meta.appVersion}</span>
+          <span style={styles.creditText}>制作：tolio design　{timetable.meta.appVersion}</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+// バスの方面ごとの欄。終点の方向では、「終点」の表示と「到着時刻」（灰色）にする。
+function BusDirectionCol({ stopKey, direction, next, onOpen }) {
+  const terminal = isBusTerminal(stopKey, direction);
+  const dirLabel = direction === 'to_kawayu' ? '← 大鵬相撲記念館方面' : '摩周方面 →';
+  return (
+    <div style={{ ...styles.directionCol, ...styles.directionColBus }} onClick={onOpen}>
+      {terminal
+        ? <div style={styles.busTerminalBadge}>終点</div>
+        : <div style={styles.busDirectionLabel}>{dirLabel}</div>}
+      {next ? (
+        <>
+          {terminal && <div style={styles.arrivalCaption}>到着時刻</div>}
+          <div style={terminal ? styles.nextTimeArrival : styles.nextTime}>{fmt(next.time)}</div>
+          <div style={styles.tripIdLabel}>{next.tripId}便</div>
+        </>
+      ) : (
+        <div style={styles.noMore}>本日終了</div>
+      )}
+      <div style={styles.tapHintOnBus}>タップで全便表示</div>
     </div>
   );
 }
@@ -658,7 +673,8 @@ function BusTimetablePopup({ busStopKey, direction, nowMin, onClose }) {
   const grouped = allBusTimesByDirection(busStopKey);
   const trips = grouped[direction];
   const nextIndex = trips.findIndex(t => t.time >= nowMin);
-  const label = BUS_DIRECTION_LABEL[direction];
+  const isTerminal = isBusTerminal(busStopKey, direction);
+  const label = isTerminal ? `${BUS_DIRECTION_LABEL[direction]}（終点）` : BUS_DIRECTION_LABEL[direction];
 
   return (
     <div style={styles.popupOverlay} onClick={onClose}>
@@ -670,6 +686,7 @@ function BusTimetablePopup({ busStopKey, direction, nowMin, onClose }) {
           </div>
           <div style={styles.popupDirectionLabel}>{label}</div>
         </div>
+        {isTerminal && <div style={styles.popupSubheading}>到着時刻</div>}
         <div style={styles.popupList}>
           {trips.length === 0 && (
             <div style={styles.noTimesInPopup}>この方向の便はありません</div>
@@ -689,7 +706,7 @@ function BusTimetablePopup({ busStopKey, direction, nowMin, onClose }) {
                   <span style={styles.popupTripId}>{t.tripId}便</span>
                   {sectionOnly && <div style={styles.popupSectionNote}>※開発前までの区間便</div>}
                 </div>
-                {i === nextIndex && <span style={styles.popupNextBadge}>次の1本</span>}
+                {i === nextIndex && <span style={styles.popupNextBadge}>{isTerminal ? '次に到着' : '次の1本'}</span>}
               </div>
             );
           })}
@@ -990,6 +1007,35 @@ const styles = {
     fontWeight: 800,
     fontVariantNumeric: 'tabular-nums',
     color: '#B34129',
+  },
+  busTerminalBadge: {
+    display: 'inline-block',
+    fontSize: 16,
+    color: '#C94E3F',
+    background: '#F6F06E',
+    fontWeight: 800,
+    letterSpacing: 1,
+    padding: '5px 22px',
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  arrivalCaption: {
+    fontSize: 14,
+    color: '#1C2B22',
+    fontWeight: 700,
+    marginBottom: 2,
+  },
+  nextTimeArrival: {
+    fontSize: 28,
+    fontWeight: 800,
+    fontVariantNumeric: 'tabular-nums',
+    color: '#6B6B6B',
+  },
+  popupSubheading: {
+    fontSize: 14,
+    fontWeight: 800,
+    color: '#1C2B22',
+    marginBottom: 6,
   },
   noMore: {
     fontSize: 15,

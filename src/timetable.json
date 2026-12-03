@@ -1,7 +1,7 @@
 {
  "meta": {
   "busRevision": "令和8年4月発行",
-  "appVersion": "2026-12-03"
+  "appVersion": "2026-12-03-3"
  },
  "jr": {
   "kawayu": {
@@ -30,6 +30,7 @@
    "99": "to_kawayu"
   },
   "sectionOnly": ["91", "93", "98"],
+  "terminalStops": { "mashu": "to_mashu" },
   "stops": {
    "kawayu": {
     "92": "7:33",
